@@ -303,14 +303,14 @@
     },
 
     "xian-linter": {
-      "summary": "Standalone contract linter (library and HTTP service).",
+      "summary": "Standalone Rust contract linter, CLI and HTTP service.",
       "capabilities": [
         {"id": "linter", "name": "Contract linter", "tags": ["linting", "api"],
-         "summary": "Lints contract source with PyFlakes plus the compiler core's diagnostics, as a library and an HTTP service.",
+         "summary": "Uses the Rust compiler and VM checks and adds Ruff warnings for the CLI, HTTP service, and Python binding.",
          "purpose": "Gives editors and the contract hub the exact errors the chain would raise, before anything is deployed.",
-         "paths": ["xian_linter/*"]},
+         "paths": ["src/*", "xian_linter/*"]},
         {"id": "scripts", "name": "Scripts", "tags": ["release"],
-         "summary": "Release context helper and a sample contract.",
+         "summary": "Release context and distribution verification.",
          "purpose": "Supports releasing the linter.",
          "paths": ["*"]}
       ]
