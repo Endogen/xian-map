@@ -10,7 +10,7 @@ bindings).
 The output is a single offline HTML page. One command builds it from the
 sibling repos on disk; a second command tells you what has drifted.
 
-**Live version:** https://endogen.github.io/xian-map/ (public repos only, see
+**Live version:** https://xian-technology.github.io/xian-map/ (public repos only, see
 [Publishing to GitHub Pages](#publishing-to-github-pages)).
 
 ![Map view](docs/map.jpg)
@@ -294,7 +294,7 @@ page **without every repo that is not public** (`--exclude`), except the
 private repos named in `show_private` at the top of the script (currently
 `xian-bridge`), and force-pushes
 it as the only commit of `gh-pages`. Pages serves it at
-https://endogen.github.io/xian-map/ a minute later. It needs `git`, `python3`
+https://xian-technology.github.io/xian-map/ a minute later. It needs `git`, `python3`
 and an authenticated `gh`.
 
 A private repo in `show_private` appears in full: its capabilities, files,
