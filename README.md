@@ -180,9 +180,10 @@ git ls-files (each repo)          capabilities.json            graphify-out/grap
                           out/code-map.json + viewer/index.html ──► out/code-map.html
 ```
 
-1. **Files.** `git ls-files` lists each repo's tracked files. Tests, vendored
-   code, docs, examples, build output and `conftest.py` are skipped. The
-   language comes from the extension; Python files in a capability marked
+1. **Files.** `git ls-files` lists each repo's tracked files. The map uses files
+   present in the checkout and skips tests, vendored code, docs, examples, build
+   output and `conftest.py`. The language comes from the extension, and Python
+   files in a capability marked
    `"contract": true` count as **Xian contract**.
 2. **Capabilities.** Each file goes to the first capability in
    `capabilities.json` whose `paths` glob matches it. Unmatched files are

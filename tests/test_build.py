@@ -382,6 +382,14 @@ class WorkspaceBuildTest(unittest.TestCase):
         self.assertEqual(edges[("app/main", "lib/core", "import")]["examples"], ["app/app/main.py:L1 import libpkg.core"])
         self.assertEqual(edges[("app/main", "chain/rpc", "rpc")]["examples"], ["JSON-RPC"])
 
+    def test_a_deleted_source_file_leaves_no_capability_or_edge(self):
+        (self.root / "app/app/extra/tool.py").unlink()
+
+        data = self.build()
+        app = next(repo for repo in data["repos"] if repo["name"] == "app")
+        self.assertNotIn("app/~app/extra", {cap["id"] for cap in app["capabilities"]})
+        self.assertFalse(any(edge["to"] == "app/~app/extra" for edge in data["edges"]))
+
     def test_one_python_import_can_link_to_several_capabilities(self):
         # core is a submodule. The two exported names are defined in the package itself.
         (self.root / "lib/src/libpkg/__init__.py").write_text("one, two = 1, 2\n")

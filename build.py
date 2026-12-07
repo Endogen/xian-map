@@ -329,7 +329,8 @@ class RepoScan:
 
 def tracked_files(repo_root: Path) -> list[str]:
     result = subprocess.run(["git", "-C", str(repo_root), "ls-files", "-z"], capture_output=True, check=True)
-    return [path for path in result.stdout.decode().split("\0") if path]
+    paths = result.stdout.decode().split("\0")
+    return [path for path in paths if path and (repo_root / path).is_file()]
 
 
 def read_source(path: Path) -> str:
