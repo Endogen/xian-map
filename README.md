@@ -116,7 +116,7 @@ this browser keeps them (`localStorage`). Nothing is sent anywhere.
 - **Wire thickness** grows with the number of underlying calls or imports.
 - **Dashed tiles** are source files that no capability claims yet; the map
   groups them by folder so nothing is hidden.
-- **Dashed repos** (CometBFT, PostgreSQL, Solana) are outside the workspace
+- **Dashed repos** (such as PostgreSQL and Solana) are outside the workspace
   but part of the runtime picture.
 
 ## Quick start
@@ -197,7 +197,7 @@ git ls-files (each repo)          capabilities.json            graphify-out/grap
    resolve against package-rooted modules that only one repo defines; JS/TS
    imports resolve against the `name` of each repo's `package.json` files.
 5. **Runtime protocols** are the `links` in `capabilities.json`, because no
-   import shows that a wallet talks to CometBFT over JSON-RPC.
+   import shows that a wallet talks to a Malachite node over JSON-RPC.
 6. **The page.** `build.py` inlines the data, `viewer/layout.js` and the
    vendored libraries into `viewer/index.html`. Focus and Repo flow use
    [React Flow](https://reactflow.dev) for the canvas.
@@ -327,16 +327,16 @@ that must not be public.
         }
       ]
     },
-    "cometbft": {
+    "postgres": {
       "summary": "Outside the workspace, shown for the runtime picture.",
       "external": true,                         // no files; capabilities name their languages instead
-      "url": "https://github.com/cometbft/cometbft",  // optional project page; must be https
-      "capabilities": [{ "id": "rpc", "name": "JSON-RPC", "tags": ["rpc"], "languages": ["Go"] }]
+      "url": "https://github.com/postgres/postgres",  // optional project page; must be https
+      "capabilities": [{ "id": "db", "name": "PostgreSQL", "tags": ["storage"], "languages": ["SQL"] }]
     },
     "xian-intentkit": { "summary": "…", "capabilities": [] }  // empty list: grouped by folder on purpose
   },
   "links": [
-    { "from": "xian-py/client", "to": "cometbft/rpc", "kind": "rpc", "label": "JSON-RPC broadcast_tx / abci_query" }
+    { "from": "xian-abci/bds", "to": "postgres/db", "kind": "sql", "label": "Writes indexed blocks, txs and events" }
   ]
 }
 ```

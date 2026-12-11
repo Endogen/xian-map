@@ -6,19 +6,6 @@
     "bridge", "dex", "automation", "ai", "docs", "unmapped"
   ],
   "repos": {
-    "cometbft": {
-      "summary": "CometBFT consensus engine (Go binary, run by xian-stack). Not in this workspace; shown because every tx passes through it.",
-      "external": true,
-      "url": "https://github.com/cometbft/cometbft",
-      "capabilities": [
-        {"id": "rpc", "name": "JSON-RPC / WebSocket", "tags": ["rpc"], "languages": ["Go"],
-         "summary": "broadcast_tx_*, abci_query, status, block and event subscriptions.",
-         "purpose": "The public entry point of a node: wallets, SDKs and services submit transactions and read chain data through it."},
-        {"id": "consensus", "name": "Consensus, mempool & P2P", "tags": ["consensus"], "languages": ["Go"],
-         "summary": "BFT consensus, mempool, block store and gossip. Drives the app through ABCI.",
-         "purpose": "Orders transactions into blocks and makes validators agree on them; Xian supplies only the application logic behind it."}
-      ]
-    },
     "postgres": {
       "summary": "PostgreSQL database used by the blockchain data service (BDS).",
       "external": true,
@@ -41,12 +28,33 @@
     },
 
     "xian-abci": {
-      "summary": "The Xian node application: answers CometBFT's ABCI calls and executes transactions.",
+      "summary": "The native Malachite node, deterministic Xian application and BDS indexer.",
       "capabilities": [
-        {"id": "abci-server", "name": "ABCI server", "tags": ["consensus", "rpc"],
-         "summary": "Socket server that speaks the ABCI protocol with CometBFT and dispatches to method handlers.",
-         "purpose": "The only door between consensus and Xian's logic: everything CometBFT decides reaches the chain through it.",
-         "paths": ["src/abci/*", "src/xian/xian_abci.py"]},
+        {"id": "native-rpc", "name": "Node JSON-RPC & WebSocket", "tags": ["rpc"],
+         "summary": "Comet-compatible status, transaction submission, application queries, block reads and subscriptions, plus a native committed-history feed.",
+         "purpose": "Lets wallets, SDKs and indexers access the running native node.",
+         "paths": ["malachite-node/src/rpc.rs", "malachite-node/src/rpc/*", "malachite-node/src/backend.rs"]},
+        {"id": "native-consensus", "name": "Malachite consensus", "tags": ["consensus"],
+         "summary": "Runs consensus networking, transaction relay and validator consensus, with separate network and validator keys.",
+         "purpose": "Orders transactions into blocks and commits them with a validator quorum.",
+         "paths": ["malachite-node/src/chain*", "malachite-node/src/consensus*", "malachite-node/src/gossip.rs",
+                   "malachite-node/src/host.rs", "malachite-node/src/mempool.rs", "malachite-node/src/signing_fence.rs"]},
+        {"id": "native-store", "name": "Certified history & recovery", "tags": ["storage"],
+         "summary": "Stores certified blocks and receipts, verifies snapshots and restores or prunes retained history.",
+         "purpose": "Lets replicas bootstrap and recover on verified state, and serve retained history.",
+         "paths": ["malachite-node/src/store*", "malachite-node/src/recovery.rs", "malachite-node/src/snapshot.rs"]},
+        {"id": "native-node", "name": "Native node entry point", "tags": ["cli", "config"],
+         "summary": "Rust entry point, configuration, build-time protobuf generation and application socket client.",
+         "purpose": "Configures native processes and connects consensus to the Xian application.",
+         "paths": ["malachite-node/*"]},
+        {"id": "abci-server", "name": "Application socket & handoff", "tags": ["consensus", "rpc"],
+         "summary": "Runs the application sidecar's Unix socket and verifies the committed-state handoff.",
+         "purpose": "Lets the consensus node validate proposals, commit transactions and query the matching application state.",
+         "paths": ["src/abci/malachite*", "src/xian/malachite*", "src/xian/xian_abci.py"]},
+        {"id": "legacy-abci", "name": "ABCI compatibility helpers", "tags": ["rpc"],
+         "summary": "CometBFT ABCI socket helpers retained for historical tools and fixtures.",
+         "purpose": "Supports compatibility and historical validation outside the native deployment path.",
+         "paths": ["src/abci/*"]},
         {"id": "protobuf", "name": "CometBFT protobuf types", "tags": ["rpc"],
          "summary": "Generated Python protobuf bindings for the CometBFT wire format.",
          "purpose": "CometBFT speaks protobuf, so the node needs these types to read its messages and answer them.",
@@ -168,9 +176,9 @@
          "purpose": "Rejects malformed or badly signed transactions cheaply, before any state is touched.",
          "paths": ["packages/xian-fastpath-core/*"]},
         {"id": "runtime-types", "name": "Runtime types", "tags": ["execution"],
-         "summary": "Deterministic decimal, datetime, set and encoding types shared across the stack.",
+         "summary": "Deterministic decimal, datetime, set, encoding and wire identifier rules shared across the stack.",
          "purpose": "Values must look and behave the same in the node, the SDKs and the tools; these types make sure they do.",
-         "paths": ["packages/xian-runtime-types/*"]},
+         "paths": ["packages/xian-runtime-types/*", "packages/xian-contract-abi/*"]},
         {"id": "accounts", "name": "Accounts & keys", "tags": ["crypto"],
          "summary": "Ed25519 key generation, signing and verification.",
          "purpose": "Xian accounts are Ed25519 keys; every signature check and wallet builds on this.",
@@ -213,12 +221,12 @@
     },
 
     "xian-stack": {
-      "summary": "Docker stack that runs CometBFT + xian-abci, plus localnet e2e, release and service backends.",
+      "summary": "Malachite node images, native localnet and release tooling, plus service backends.",
       "capabilities": [
         {"id": "localnet", "name": "Localnet orchestration & checks", "tags": ["testing"],
          "summary": "Multi-node localnet setup, e2e phases and protocol safety checks.",
          "purpose": "Proves the whole stack works together, multi-node safety included, before a release.",
-         "paths": ["scripts/localnet*", "scripts/e2e_*", "scripts/state_convergence_helpers.py",
+         "paths": ["scripts/localnet*", "scripts/malachite_localnet*", "scripts/e2e_*", "scripts/state_convergence_helpers.py",
                    "scripts/contract_suite_cases.py", "scripts/governance_vote_helpers.py",
                    "scripts/replay_corpus_bridge.py"]},
         {"id": "workloads", "name": "Workloads & benchmarks", "tags": ["testing"],
@@ -762,16 +770,15 @@
     }
   },
   "links": [
-    {"from": "cometbft/consensus", "to": "xian-abci/abci-server", "kind": "abci",
-     "label": "ABCI calls over a socket: CheckTx, PrepareProposal, FinalizeBlock, Commit, Query"},
-    {"from": "cometbft/rpc", "to": "cometbft/consensus", "kind": "internal",
-     "label": "broadcast_tx enters the mempool; abci_query is forwarded to the app"},
-    {"from": "xian-py/client", "to": "cometbft/rpc", "kind": "rpc", "label": "JSON-RPC broadcast_tx / abci_query"},
-    {"from": "xian-js/client", "to": "cometbft/rpc", "kind": "rpc", "label": "JSON-RPC broadcast_tx / abci_query"},
-    {"from": "xian-js/shielded", "to": "cometbft/rpc", "kind": "rpc", "label": "Reads blocks and /matrict ledger pages for wallet recovery"},
-    {"from": "xian-wallet-mobile/network", "to": "cometbft/rpc", "kind": "rpc", "label": "JSON-RPC broadcast_tx / abci_query"},
-    {"from": "xian-bridge/chains", "to": "cometbft/rpc", "kind": "rpc", "label": "Xian adapter broadcasts and queries"},
+    {"from": "xian-abci/native-node", "to": "xian-abci/abci-server", "kind": "abci",
+     "label": "Protobuf application handoff over a Unix socket"},
+    {"from": "xian-py/client", "to": "xian-abci/native-rpc", "kind": "rpc", "label": "JSON-RPC broadcast_tx / abci_query"},
+    {"from": "xian-js/client", "to": "xian-abci/native-rpc", "kind": "rpc", "label": "JSON-RPC broadcast_tx / abci_query"},
+    {"from": "xian-js/shielded", "to": "xian-abci/native-rpc", "kind": "rpc", "label": "Reads blocks and /matrict ledger pages for wallet recovery"},
+    {"from": "xian-wallet-mobile/network", "to": "xian-abci/native-rpc", "kind": "rpc", "label": "JSON-RPC broadcast_tx / abci_query"},
+    {"from": "xian-bridge/chains", "to": "xian-abci/native-rpc", "kind": "rpc", "label": "Xian adapter broadcasts and queries"},
     {"from": "xian-bridge/chains", "to": "solana/chain", "kind": "rpc", "label": "Solana JSON-RPC"},
+    {"from": "xian-abci/bds", "to": "xian-abci/native-rpc", "kind": "rpc", "label": "Reads committed blocks and execution receipts for indexing"},
     {"from": "xian-abci/bds", "to": "postgres/db", "kind": "sql", "label": "Writes indexed blocks, txs and events"},
     {"from": "xian-stack/graphql", "to": "postgres/db", "kind": "sql", "label": "PostGraphile reads the BDS schema"},
     {"from": "xian-py/client", "to": "xian-stack/graphql", "kind": "graphql", "label": "BDS GraphQL queries"},
@@ -783,7 +790,7 @@
     {"from": "xian-js/shielded", "to": "xian-contracting/zk", "kind": "native", "label": "Calls xmt_call in the local MatRiCT+ WebAssembly module"},
     {"from": "xian-wallet-cli/chain", "to": "xian-js/shielded", "kind": "runs", "label": "Invokes xian-matrict-wallet with a local JSON request"},
     {"from": "xian-js/provider", "to": "xian-wallet-browser/page-bridge", "kind": "postMessage", "label": "dApp requests to the injected wallet"},
-    {"from": "xian-stack/ops", "to": "xian-abci/abci-server", "kind": "runs", "label": "docker-compose runs the ABCI app"},
-    {"from": "xian-stack/ops", "to": "cometbft/consensus", "kind": "runs", "label": "docker-compose runs CometBFT"}
+    {"from": "xian-stack/ops", "to": "xian-abci/abci-server", "kind": "runs", "label": "Starts the Xian application process"},
+    {"from": "xian-stack/ops", "to": "xian-abci/native-node", "kind": "runs", "label": "Starts the Rust Malachite node"}
   ]
 }
